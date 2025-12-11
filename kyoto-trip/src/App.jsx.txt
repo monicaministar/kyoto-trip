@@ -1,0 +1,977 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Plane, Train, Hotel, Utensils, MapPin, 
+  Camera, Coffee, ShoppingBag, DollarSign, 
+  Plus, Trash2, Calendar, Wallet, Info, 
+  X, Map, ChevronRight, AlertCircle, Thermometer,
+  Phone, HeartPulse, Footprints, Star, Gift, Shirt, Gem, Wine,
+  BookOpen, Leaf, Sparkles 
+} from 'lucide-react';
+
+// --- 0. 圖片設定區 ---
+const IMAGE_URLS = {
+  // Header Icon
+  kimono_girls_back: "https://i.meee.com.tw/7u7hVAp.jpg",
+  
+  // Day 2
+  kinkakuji: "https://fullfenblog.tw/wp-content/uploads/batch_DSC_6397-2.jpg",
+  shimogamo: "https://s3-ap-northeast-1.amazonaws.com/thegate/2020/12/17/16/56/30/Shimogamo-Shrine.jpg",
+  kiyomizu: "https://obs.line-scdn.net/0hnZScD5TCMXVuGiPQvihOIlVMPQRdbzVzFSgjDRsdOkZDKiQhTn53FkkGahVKLmoqUHx2D0hIaERCKiIkUCsqRg",
+  
+  // Day 3
+  ramen: "https://alinalife.tw/wp-content/uploads/2024/11/DSC02865.jpg",
+  snoopy_nishiki: "https://www.kyoto-nishiki.or.jp/wp-content/uploads/2020/12/c3aed712a024edc92e86f8b529a39d4e-1.png",
+  kyukyodo: "https://scontent-tpe1-1.xx.fbcdn.net/v/t39.30808-6/472765188_1005707601599040_5389407315628312521_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_ohc=KJgY2Xjlza4Q7kNvwGKXG5m&_nc_oc=AdkFUKu3tcOXX0u7kTRNVK0WX1bUDlGcYTk0FNjUn-nj6CeQU9JcTCVVbDNFsD_w7Eo&_nc_zt=23&_nc_ht=scontent-tpe1-1.xx&_nc_gid=bt8AOwCWcKIFmtSvaTzDpw&oh=00_AfkrL8oXNBAhm-1-m4VHO_GGCE6_-VbzzmlWoIfwORyt1A&oe=6940682F",
+  yuzugen: "https://pengu777.com/wp-content/uploads/2024/05/%E6%9F%9A%E5%AD%90%E5%85%83-%E4%BA%AC%E9%83%BD%E6%9F%9A%E5%AD%90%E7%81%AB%E9%8D%8B%E6%9F%9A%E5%AD%90%E6%8B%89%E9%BA%B5-%E4%BA%AC%E9%83%BD%E7%BE%8E%E9%A3%9F%E6%8E%A8%E8%96%A61.jpg",
+  
+  // Day 4
+  fushimi_inari: "https://d1grca2t3zpuug.cloudfront.net/2025/07/inari00-870x500-1752805331.webp",
+  osaka_glico: "https://immian.com/wp-content/uploads/20160905190340_14.jpg"
+};
+
+// --- 1. UI Components ---
+
+const Card = ({ children, className = "", onClick }) => (
+  <div 
+    onClick={onClick}
+    className={`bg-[#fffbf0] rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,0.1)] border border-stone-300 overflow-hidden ${className} ${onClick ? 'cursor-pointer active:translate-y-[2px] active:shadow-none transition-all' : ''}`}
+  >
+    {children}
+  </div>
+);
+
+const Badge = ({ children, color = "bg-stone-200 text-stone-700" }) => (
+  <span className={`px-2 py-1 rounded-md text-[10px] font-bold border border-black/5 ${color}`}>
+    {children}
+  </span>
+);
+
+// ✨ 自定義鳥居圖示
+const Torii = ({ size = 24, strokeWidth = 2.5, className }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth={strokeWidth} 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className={className}
+  >
+    <path d="M2 6h20" />
+    <path d="M4 10h16" />
+    <path d="M7 6v13" />
+    <path d="M17 6v13" />
+    <path d="M5 19h4" />
+    <path d="M15 19h4" />
+  </svg>
+);
+
+// ✨ 秋冬復古貼紙元件
+const CuteSticker = ({ icon: Icon, colorClass, rotate = "0" }) => (
+  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,0.1)] border-2 border-[#fff0f5] ${colorClass} transform ${rotate} transition-transform hover:scale-110`}>
+    <Icon size={20} strokeWidth={2.5} />
+  </div>
+);
+
+// --- 2. Modal Component ---
+const Modal = ({ isOpen, onClose, title, children }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+      <div className="absolute inset-0 bg-stone-800/70 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-[#fdfcf8] w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col shadow-2xl transform transition-transform duration-300 translate-y-0 border-t-4 border-orange-800">
+        <div className="p-5 border-b border-stone-200 flex justify-between items-center bg-[#f5f0e6] rounded-t-2xl">
+          <h3 className="text-lg font-black text-stone-800 flex items-center gap-2">
+            🍂 {title}
+          </h3>
+          <button onClick={onClose} className="p-2 bg-white rounded-full hover:bg-stone-100 text-stone-500 transition-colors shadow-sm border border-stone-200">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="p-6 overflow-y-auto custom-scrollbar bg-[#fdfcf8]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- 3. Special Components ---
+
+const WalkingMap = () => {
+  const stops = [
+    { title: "清水寺 (仁王門)", desc: "起點。參觀清水舞台、音羽之瀧。", icon: "🏯", color: "bg-red-800 text-white" },
+    { title: "清水坂 (商店街)", desc: "最熱鬧！SNOOPY Chocolat 在這。", icon: "🛍️", color: "bg-orange-700 text-white" },
+    { title: "三年坂 (產寧坂)", desc: "石階步道。小心別跌倒！", icon: "⚠️", color: "bg-yellow-600 text-white" },
+    { title: "二年坂 (二寧坂)", desc: "古色古香。星巴克塌塌米店。", icon: "☕", color: "bg-green-700 text-white" },
+    { title: "高台寺 / 八坂神社", desc: "終點。往祇園方向。", icon: "🏁", color: "bg-blue-800 text-white" },
+  ];
+
+  return (
+    <div className="relative py-4 px-2">
+      <div className="absolute left-[27px] top-6 bottom-6 w-1 border-l-4 border-dashed border-stone-300"></div>
+      {stops.map((stop, idx) => (
+        <div key={idx} className="relative flex gap-4 mb-8 last:mb-0 items-start group">
+          <div className={`z-10 flex-shrink-0 w-14 h-14 rounded-full ${stop.color} flex items-center justify-center text-2xl border-4 border-[#fff0f5] shadow-md transform transition-transform group-hover:scale-110`}>
+            {stop.icon}
+          </div>
+          <div className="flex-1 bg-white p-3 rounded-xl border border-stone-200 shadow-sm relative top-1">
+            <div className="absolute top-4 -left-2 w-4 h-4 bg-white border-l border-b border-stone-200 transform rotate-45"></div>
+            <h5 className="font-bold text-stone-800 text-base">{stop.title}</h5>
+            <p className="text-xs text-stone-600 mt-1 leading-relaxed">{stop.desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// --- 4. Data (Updated with themeDesc) ---
+
+const itineraryData = [
+  {
+    day: 1,
+    date: "12/17 (三)",
+    title: "抵達京都",
+    themeDesc: "順利抵達關西，搭乘 HARUKA 快速移動，享受車站周邊的深夜美食。", 
+    icon: <CuteSticker icon={Plane} colorClass="bg-red-800 text-white" rotate="-rotate-3" />,
+    color: "bg-[#eadcd5] border-red-200", 
+    events: [
+      { 
+        time: "18:30", 
+        title: "降落關西機場 (KIX)", 
+        desc: "預留 1.5hr 入境。T2 需搭接駁車至 T1。", 
+        icon: <Plane size={16} />,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">📍 T2 → JR 車站轉乘攻略</h4>
+            <div className="bg-white p-4 rounded-xl border border-stone-200 text-sm space-y-3 shadow-sm">
+              <div className="flex gap-3">
+                <span className="text-xl">🚌</span>
+                <div>
+                  <span className="font-bold block">1. 搭乘免費接駁巴士</span>
+                  <span className="text-stone-600">領完行李出 T2 大門，尋找「Shuttle Bus to T1」指標。車程約 7 分鐘。</span>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <span className="text-xl">🏢</span>
+                <div>
+                  <span className="font-bold block">2. 抵達 Aeroplaza</span>
+                  <span className="text-stone-600">下車後搭手扶梯上 2F，過空橋即達「關西機場站」。</span>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <span className="text-xl">🎫</span>
+                <div>
+                  <span className="font-bold block">3. 兌換/購買車票</span>
+                  <span className="text-stone-600">找「綠色自動售票機」掃描 QR Code 領取 HARUKA 車票。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      { 
+        time: "20:16", 
+        title: "HARUKA 特急 (推薦班次)", 
+        desc: "點擊查看 3 個適合班次。", 
+        icon: <Train size={16} />, 
+        highlight: true,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🚆 晚間 HARUKA 時刻表 (往京都)</h4>
+            <p className="text-xs text-stone-500 mb-2">預計 18:30 落地，出關約 20:00，以下為最適合班次：</p>
+            
+            <div className="space-y-2">
+              <div className="bg-stone-100 p-3 rounded-lg border border-stone-200 opacity-60">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-mono font-bold text-stone-600">19:46 發</span>
+                  <Badge>趕趕看</Badge>
+                </div>
+                <div className="text-xs text-stone-500">抵達 21:04。若出關神速可搭這班。</div>
+              </div>
+
+              <div className="bg-orange-50 p-3 rounded-lg border-2 border-orange-300 relative overflow-hidden shadow-sm">
+                <div className="absolute right-0 top-0 bg-orange-500 text-white text-[10px] px-2 py-0.5 rounded-bl-lg">推薦</div>
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-mono font-bold text-lg text-orange-800">20:16 發</span>
+                  <span className="font-mono font-bold text-stone-600">→ 21:34 抵達</span>
+                </div>
+                <div className="text-xs text-stone-700">HARUKA 54號。時間充裕。Hello Kitty 彩繪車機率高！</div>
+              </div>
+
+              <div className="bg-stone-100 p-3 rounded-lg border border-stone-200">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-mono font-bold text-stone-600">20:46 發</span>
+                  <Badge>保底</Badge>
+                </div>
+                <div className="text-xs text-stone-500">抵達 22:04。就算晚了也來得及。</div>
+              </div>
+            </div>
+          </div>
+        )
+      },
+      { time: "21:50", title: "入住 Rihga Gran Kyoto", desc: "京都車站八條口步行即達。", icon: <Hotel size={16} /> },
+      { 
+        time: "22:00", title: "晚餐：車站周邊", desc: "適合女生的居酒屋/洋食。", icon: <Utensils size={16} />,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🍻 適合女生的深夜食堂</h4>
+            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
+              <h5 className="font-bold text-stone-800">1. 接方来 (Kyo-chabana)</h5>
+              <Badge color="bg-green-100 text-green-800">野菜創意料理</Badge>
+              <p className="text-xs text-stone-600 mt-2">京都塔附近。主打京都野菜，「蕃茄大阪燒」和「酪梨炒麵」是招牌，健康好吃。</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
+              <h5 className="font-bold text-stone-800">2. 醉心 (Suishin)</h5>
+              <Badge color="bg-blue-100 text-blue-800">經典居酒屋</Badge>
+              <p className="text-xs text-stone-600 mt-2">站前店。環境乾淨，菜色選擇多，價格公道，安全不踩雷。</p>
+            </div>
+          </div>
+        )
+      }
+    ]
+  },
+  {
+    day: 2,
+    date: "12/18 (四)",
+    title: "金閣寺與下鴨",
+    themeDesc: "探訪金碧輝煌的古剎與森林神社，午後漫步清水坂的石板路，感受京都古韻。",
+    icon: <CuteSticker icon={Torii} colorClass="bg-red-700 text-white" rotate="rotate-2" />,
+    color: "bg-[#e8ece0] border-[#d4dcc5]", // 修正：暖調的淡抹茶色，更適合粉色背景
+    events: [
+      { time: "08:30", title: "前往金閣寺", desc: "京都車站 B3月台 搭 205號巴士。", icon: <MapPin size={16} /> },
+      { 
+        time: "09:20", title: "金閣寺 (鹿苑寺)", desc: "門票是吉祥靈符，記得帶走！", icon: <Camera size={16} />, 
+        img: IMAGE_URLS.kinkakuji,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🌸 御守 Check List</h4>
+            <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200 flex gap-4 items-center shadow-sm">
+                <div className="text-4xl">📜</div>
+                <div>
+                    <h5 className="font-bold text-yellow-900">吉祥靈符 (門票)</h5>
+                    <p className="text-xs text-yellow-800 mt-1">金閣寺的門票本身就是一張「家內安全・開運招福」的靈符，回家可以貼在玄關喔！</p>
+                </div>
+            </div>
+          </div>
+        )
+      },
+      { time: "11:00", title: "移動至下鴨神社", desc: "建議搭計程車 (約¥2000)。給司機看：下鴨神社まで", icon: <Train size={16} />, highlight: true },
+      { 
+        time: "11:30", title: "下鴨神社 & 河合神社", desc: "相生社求緣、河合神社求美貌。", icon: <MapPin size={16} />, 
+        img: IMAGE_URLS.shimogamo,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🌸 下鴨神社御守清單</h4>
+            <div className="grid grid-cols-2 gap-3">
+                <div className="bg-pink-50 p-3 rounded-xl border border-pink-200 text-center shadow-sm">
+                    <div className="text-2xl mb-1">👘</div>
+                    <div className="font-bold text-pink-800 text-sm">媛守</div>
+                    <p className="text-[10px] text-pink-700 mt-1">花紋獨一無二<br/>守護女性願望</p>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-stone-200 text-center shadow-sm">
+                    <div className="text-2xl mb-1">✨</div>
+                    <div className="font-bold text-stone-800 text-sm">蕾絲御守</div>
+                    <p className="text-[10px] text-stone-600 mt-1">精緻透光<br/>夢幻逸品</p>
+                </div>
+            </div>
+            <div className="bg-orange-50 p-3 rounded-xl border border-orange-200 flex gap-3 items-center shadow-sm">
+                <div className="text-2xl">💄</div>
+                <div>
+                    <div className="font-bold text-orange-900 text-sm">河合神社：鏡繪馬</div>
+                    <p className="text-xs text-orange-800">用化妝品幫繪馬化妝！</p>
+                </div>
+            </div>
+          </div>
+        )
+      },
+      { 
+        time: "13:30", title: "清水寺 & 史努比", desc: "散步地圖 & 史努比巧克力。", icon: <Footprints size={16} />,
+        img: IMAGE_URLS.kiyomizu,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-5">
+            <h4 className="font-bold text-stone-800">🗺️ 清水寺周邊散步</h4>
+            <WalkingMap />
+            <div className="bg-blue-50 p-3 rounded-xl border border-blue-200 flex gap-3 items-center shadow-sm">
+                <div className="text-3xl">🔔</div>
+                <div>
+                    <h5 className="font-bold text-blue-900">必買：開運櫻鈴</h5>
+                    <p className="text-xs text-blue-800">清水寺限定，聲音清脆像水琴鈴。</p>
+                </div>
+            </div>
+          </div>
+        )
+      },
+      { 
+        time: "18:00", title: "晚餐：燒肉 弘", desc: "CP值高。若訂不到位請看備案。", icon: <Utensils size={16} />,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🍖 晚餐備案 (河原町)</h4>
+            <div className="bg-white p-3 rounded-lg border border-stone-200 shadow-sm">
+                <span className="font-bold text-stone-800">1. モリタ屋 (Moritaya)</span>
+                <Badge color="bg-yellow-100 text-yellow-800">壽喜燒</Badge>
+                <p className="text-xs text-stone-600 mt-1">百年老店，木屋町店可看鴨川夜景。</p>
+            </div>
+            <div className="bg-white p-3 rounded-lg border border-stone-200 shadow-sm">
+                <span className="font-bold text-stone-800">2. 柚子元 (Yuzugen)</span>
+                <Badge color="bg-green-100 text-green-800">柚子鍋</Badge>
+                <p className="text-xs text-stone-600 mt-1">先斗町名店，清爽開胃，餃子也好吃。</p>
+            </div>
+          </div>
+        )
+      }
+    ]
+  },
+  {
+    day: 3,
+    date: "12/19 (五)",
+    title: "史努比與錦市場",
+    themeDesc: "早晨參拜可愛的貓咪神社，中午在錦市場尋寶，午後沈浸在史努比茶屋的療癒時光。",
+    icon: <CuteSticker icon={Coffee} colorClass="bg-amber-700 text-white" rotate="-rotate-6" />,
+    color: "bg-[#f5e6ca] border-orange-200", 
+    events: [
+      { 
+        time: "09:00", title: "因幡堂 (平等寺)", desc: "貓奴必去！買六貓御守。", icon: <MapPin size={16} />,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🐱 貓奴必收御守</h4>
+            <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 flex gap-4 items-center shadow-sm">
+                <div className="text-4xl">🐾</div>
+                <div>
+                    <h5 className="font-bold text-orange-900">六貓御守 (無病息災)</h5>
+                    <p className="text-xs text-orange-800 mt-1">超人氣！上面有六隻不同花色的貓咪。</p>
+                </div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex gap-4 items-center">
+                <div className="text-4xl">📔</div>
+                <div>
+                    <h5 className="font-bold text-stone-800">貓咪御朱印帳</h5>
+                    <p className="text-xs text-stone-600 mt-1">封面是可愛的貓咪，非常值得收藏。</p>
+                </div>
+            </div>
+          </div>
+        )
+      },
+      { time: "10:20", title: "麵屋 豬一", desc: "米其林推薦。建議提早排隊。", icon: <Utensils size={16} />, img: IMAGE_URLS.ramen },
+      { time: "13:00", title: "SNOOPY 茶屋 (錦店)", desc: "重點行程！2F先抽號碼牌。", icon: <Coffee size={16} />, highlight: true, img: IMAGE_URLS.snoopy_nishiki },
+      { 
+        time: "15:00", title: "河原町購物地圖", desc: "高島屋、阪急、Mina百貨。", icon: <ShoppingBag size={16} />,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-5">
+            <h4 className="font-bold text-stone-800">🛍️ 河原町百貨攻略</h4>
+            
+            <div className="bg-red-50 p-4 rounded-xl border border-red-200 relative overflow-hidden shadow-sm">
+              <div className="absolute top-0 right-0 bg-red-200 text-red-900 text-[10px] px-2 py-1 rounded-bl-lg">伴手禮首選</div>
+              <h5 className="font-bold text-red-900 mb-2 flex items-center gap-2"><Gift size={16}/> 京都高島屋 S.C.</h5>
+              <ul className="text-sm space-y-2 text-stone-700">
+                <li><strong>B1 美食街</strong>：必買小倉山莊(仙貝)、Bâton d'or、仙太郎。</li>
+                <li><strong>3F-4F 女裝</strong>：日系專櫃女裝品牌齊全。</li>
+                <li><strong>7F Nintendo Kyoto</strong>：任天堂旗艦店 (T8館)。</li>
+              </ul>
+            </div>
+
+            <div className="bg-purple-50 p-4 rounded-xl border border-purple-200 shadow-sm">
+              <h5 className="font-bold text-purple-900 mb-2 flex items-center gap-2"><Shirt size={16}/> 京都河原町花園 (原阪急)</h5>
+              <p className="text-xs text-stone-600 mb-2">主打年輕流行時尚。</p>
+              <ul className="text-sm space-y-2 text-stone-700">
+                <li><strong>流行女裝</strong>：很多日系少女品牌、鞋包配件。</li>
+                <li><strong>EDION 愛電王</strong>：想買電器可以來這。</li>
+              </ul>
+            </div>
+
+            <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200 shadow-sm">
+              <h5 className="font-bold text-yellow-900 mb-2">Mina 百貨 & 鳩居堂</h5>
+              <ul className="text-sm space-y-2 text-stone-700">
+                <li><strong>Mina</strong>：LoFt (文具)、Uniqlo (旗艦店)、GU。</li>
+                <li><strong>鳩居堂</strong>：就在對面商店街，必買高級和紙。</li>
+              </ul>
+              {/* 鳩居堂圖片 */}
+              <div className="mt-3 rounded-lg overflow-hidden h-32 w-full relative border border-yellow-200">
+                <img src={IMAGE_URLS.kyukyodo} alt="Kyukyodo" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+        )
+      },
+      { 
+        time: "18:30", title: "晚餐：柚子元 (首選)", desc: "柚子鍋名店。若客滿請看備案。", icon: <Utensils size={16} />,
+        img: IMAGE_URLS.yuzugen,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">🍲 柚子元 (Yuzugen)</h4>
+            <div className="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm">
+                <p className="text-sm text-stone-700">位於先斗町，招牌「柚子火鍋」湯頭清爽充滿柚香，餃子也非常有名。非常適合女生！</p>
+                <Badge color="bg-green-100 text-green-800 mt-2">不可預約 (現場排隊)</Badge>
+            </div>
+
+            <h4 className="font-bold text-stone-800 mt-4">🍽️ 3間備選餐廳</h4>
+            <ul className="space-y-3">
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">1. 名代炸豬排 (Katsukura)</span>
+                <Badge color="bg-orange-100 text-orange-800">三條本店</Badge>
+                <p className="text-xs text-stone-600 mt-1">炸豬排外酥內嫩，芝麻醬汁超香，無限續高麗菜絲。</p>
+              </li>
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">2. 六傳屋 (Rokudenya)</span>
+                <Badge color="bg-red-100 text-red-800">先斗町</Badge>
+                <p className="text-xs text-stone-600 mt-1">擔擔麵與土手燒（味噌燉煮料理），氣氛熱鬧。</p>
+              </li>
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">3. 接方来 (Kyo-Chabana)</span>
+                <Badge color="bg-yellow-100 text-yellow-800">河原町店</Badge>
+                <p className="text-xs text-stone-600 mt-1">創作系大阪燒，有酪梨、番茄等特別口味。</p>
+              </li>
+            </ul>
+          </div>
+        )
+      }
+    ]
+  },
+  {
+    day: 4,
+    date: "12/20 (六)",
+    title: "大阪購物與美食",
+    themeDesc: "早起朝聖伏見稻荷千本鳥居，午後轉戰大阪心齋橋，盡情享受購物與道頓堀美食。",
+    icon: <CuteSticker icon={ShoppingBag} colorClass="bg-blue-800 text-white" rotate="rotate-3" />,
+    color: "bg-[#e0e8f0] border-[#c5d4e4]", // 修正：帶點灰調的柔和粉藍色
+    events: [
+      { 
+        time: "08:00", title: "伏見稻荷大社", desc: "早起避開人潮，必拍千本鳥居。", icon: <Torii size={16} />, highlight: true,
+        img: IMAGE_URLS.fushimi_inari,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-4">
+            <h4 className="font-bold text-stone-800">⛩️ 伏見稻荷參拜攻略</h4>
+            <div className="bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
+                <p className="text-sm text-stone-700 leading-relaxed">
+                    <strong>交通：</strong>從京都車站搭 JR 奈良線（往奈良方向），2站（約5分鐘）至「稻荷站」下車即達。<br/>
+                    <strong>攻略：</strong>建議 8:00 前抵達，千本鳥居人最少。走到「奧社」即可折返（約40分鐘），不用爬完整座山。<br/>
+                    <strong>必買：</strong>白狐御守、鳥居造型繪馬。
+                </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white p-3 rounded-xl border border-stone-200 text-center shadow-sm">
+                    <div className="text-2xl mb-1">🦊</div>
+                    <div className="font-bold text-stone-700 text-sm">白狐御守</div>
+                </div>
+                <div className="bg-white p-3 rounded-xl border border-stone-200 text-center shadow-sm">
+                    <div className="text-2xl mb-1">⛩️</div>
+                    <div className="font-bold text-stone-700 text-sm">鳥居繪馬</div>
+                </div>
+            </div>
+          </div>
+        )
+      },
+      { time: "09:30", title: "寄送行李 (Crosta)", desc: "回到京都站B1，務必12:00前寄出。", icon: <ShoppingBag size={16} /> },
+      { time: "10:30", title: "惠文社 一乘寺店", desc: "世界最美書店。", icon: <MapPin size={16} /> },
+      { time: "13:30", title: "移動至大阪", desc: "京阪電車 (推薦加購 Premium Car)。", icon: <Train size={16} /> },
+      { 
+        time: "16:00", title: "最後補貨 & 晚餐", desc: "Uniqlo、3COINS、藥妝攻略。", icon: <ShoppingBag size={16} />, 
+        img: IMAGE_URLS.osaka_glico,
+        hasDetails: true,
+        detailContent: (
+          <div className="space-y-5">
+            <h4 className="font-bold text-stone-800">🛍️ 心齋橋補貨攻略</h4>
+            
+            <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 shadow-sm">
+              <h5 className="font-bold text-stone-800 mb-2 flex items-center gap-2"><Shirt size={16}/> Uniqlo 心齋橋旗艦店</h5>
+              <p className="text-xs text-stone-600">商品最齊全，有大阪限定 UT。記得帶護照退稅。</p>
+            </div>
+
+            <div className="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm">
+              <h5 className="font-bold text-green-800 mb-2 flex items-center gap-2"><Gem size={16}/> 3COINS+plus</h5>
+              <p className="text-xs text-stone-600">推薦「心齋橋店」或「Crysta 長堀店」。必買：飾品、收納袋、手機周邊。</p>
+            </div>
+
+            <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200 shadow-sm">
+              <h5 className="font-bold text-yellow-900 mb-2">💊 藥妝激戰區</h5>
+              <ul className="text-sm space-y-1 text-stone-700">
+                <li><strong>OS Drug</strong>：不可退稅但單價通常最低。</li>
+                <li><strong>松本清 / 大國藥妝</strong>：心齋橋筋商店街上非常多間，可比價。</li>
+              </ul>
+            </div>
+
+            <hr className="border-stone-200 my-2" />
+
+            <h4 className="font-bold text-stone-800">🐙 大阪晚餐推薦</h4>
+            <ul className="space-y-3">
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">1. 美津の (Mizuno)</span>
+                <Badge color="bg-orange-100 text-orange-800">大阪燒</Badge>
+                <p className="text-xs text-stone-600 mt-1">米其林推薦，山藥燒必點。</p>
+              </li>
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">2. 串炸達摩 (Kushikatsu Daruma)</span>
+                <Badge color="bg-yellow-100 text-yellow-800">串炸</Badge>
+                <p className="text-xs text-stone-600 mt-1">元祖串炸，有生氣老爹公仔那間。</p>
+              </li>
+              <li className="bg-white p-3 border border-stone-200 rounded-xl shadow-sm">
+                <span className="font-bold text-stone-800">3. 燒肉力丸</span>
+                <Badge color="bg-red-100 text-red-800">燒肉吃到飽</Badge>
+                <p className="text-xs text-stone-600 mt-1">心齋橋店，品質不錯的吃到飽選擇。</p>
+              </li>
+            </ul>
+          </div>
+        )
+      }
+    ]
+  },
+  {
+    day: 5,
+    date: "12/21 (日)",
+    title: "平安返程",
+    themeDesc: "整理行囊，把握最後時光，帶著滿滿的回憶與戰利品，搭乘 Rapi:t 平安返家。",
+    icon: <CuteSticker icon={Plane} colorClass="bg-stone-200 text-stone-600" rotate="-rotate-3" />,
+    color: "bg-[#e8e4e0] border-[#d4d0cc]", // 修正：帶點暖調的淺灰色
+    events: [
+      { time: "08:00", title: "前往南海難波站", desc: "請飯店叫計程車。", icon: <Train size={16} /> },
+      { time: "08:30", title: "南海特急 Rapi:t", desc: "目標 09:15 抵達關西機場。", icon: <Train size={16} /> },
+      { time: "11:10", title: "起飛回家", desc: "最後衝刺機場免稅店！", icon: <Plane size={16} /> }
+    ]
+  }
+];
+
+// --- Sub-components ---
+
+const ItineraryView = () => {
+  const [activeDay, setActiveDay] = useState(1);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalContent, setModalContent] = useState(null);
+  const [modalTitle, setModalTitle] = useState("");
+
+  const handleOpenDetails = (event) => {
+    if (event.hasDetails) {
+      setModalTitle(event.title);
+      setModalContent(event.detailContent);
+      setModalOpen(true);
+    }
+  };
+
+  return (
+    <div className="pb-24">
+      {/* Day Selector (Updated Colors) */}
+      <div className="flex overflow-x-auto gap-3 p-4 no-scrollbar snap-x sticky top-[73px] bg-[#fff0f5]/95 backdrop-blur-sm z-40">
+        {itineraryData.map((day) => (
+          <button
+            key={day.day}
+            onClick={() => setActiveDay(day.day)}
+            className={`flex-shrink-0 snap-start px-5 py-3 rounded-2xl border-2 transition-all duration-200 flex flex-col items-center min-w-[100px]
+              ${activeDay === day.day 
+                ? 'bg-stone-800 text-white border-stone-800 shadow-md scale-105' 
+                : 'bg-white text-stone-400 border-stone-200 hover:border-stone-300'}`}
+          >
+            <span className="text-xs font-bold mb-1">{day.date}</span>
+            <span className="text-lg font-bold">Day {day.day}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Active Day Content */}
+      <div className="px-4 mt-2">
+        {itineraryData.map((day) => (
+          <div key={day.day} className={`${activeDay === day.day ? 'block' : 'hidden'} animate-fade-in`}>
+            {/* 每日主題區塊 (Updated Compact Style) */}
+            <div className={`p-4 rounded-2xl mb-4 text-center shadow-inner border ${day.color}`}>
+              <div className="text-3xl mb-1">{day.icon}</div>
+              <h2 className="text-xl font-bold text-stone-800 tracking-wide">{day.title}</h2>
+              {/* 主題描述 */}
+              <p className="text-xs text-stone-600 mt-1.5 font-medium opacity-80 leading-relaxed max-w-[95%] mx-auto flex items-center justify-center gap-1">
+                <Sparkles size={10} className="text-orange-400" />
+                {day.themeDesc}
+              </p>
+            </div>
+
+            <div className="relative pl-4 space-y-8">
+              <div className="absolute left-[19px] top-4 bottom-4 w-0.5 bg-stone-300" />
+
+              {day.events.map((event, idx) => (
+                <div key={idx} className="relative flex gap-4">
+                  <div className={`z-10 flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center border-4 border-[#fff0f5] shadow-sm
+                    ${event.highlight ? 'bg-orange-600 text-white' : 'bg-stone-200 text-stone-500'}`}>
+                    {event.icon}
+                  </div>
+                  
+                  <Card 
+                    className="flex-1 p-4" 
+                    onClick={() => handleOpenDetails(event)}
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-bold text-stone-800 text-lg">{event.title}</h3>
+                      <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2 py-1 rounded-md border border-stone-200">{event.time}</span>
+                    </div>
+                    
+                    {event.img && (
+                      <div className="mb-3 rounded-lg overflow-hidden h-32 w-full relative border border-stone-200">
+                        <img src={event.img} alt={event.title} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    
+                    <p className="text-stone-600 text-sm leading-relaxed">
+                      {event.desc}
+                    </p>
+                    
+                    <div className="mt-3 flex justify-between items-center">
+                      <div className="flex gap-2">
+                        {event.highlight && <Badge color="bg-orange-100 text-orange-800 border-orange-200">★ 重點</Badge>}
+                        {event.hasDetails && <Badge color="bg-blue-50 text-blue-700 border-blue-100">ℹ️ 詳細/備案</Badge>}
+                      </div>
+                      {event.hasDetails && <ChevronRight size={16} className="text-stone-300" />}
+                    </div>
+                  </Card>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Modal 
+        isOpen={modalOpen} 
+        onClose={() => setModalOpen(false)} 
+        title={modalTitle}
+      >
+        {modalContent}
+      </Modal>
+    </div>
+  );
+};
+
+const ExpenseView = () => {
+  const [expenses, setExpenses] = useState(() => {
+    // 這裡我們加一個安全的檢查，因為在預覽環境 localStorage 剛開始可能是空的
+    try {
+      const saved = localStorage.getItem('tripExpenses');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [users] = useState(["我", "朋友"]);
+  const [newItem, setNewItem] = useState("");
+  const [newAmount, setNewAmount] = useState("");
+  const [payer, setPayer] = useState("我");
+
+  useEffect(() => {
+    localStorage.setItem('tripExpenses', JSON.stringify(expenses));
+  }, [expenses]);
+
+  const addExpense = () => {
+    if (!newItem || !newAmount) return;
+    const expense = {
+      id: Date.now(),
+      item: newItem,
+      amount: parseFloat(newAmount),
+      payer: payer,
+      date: new Date().toLocaleDateString()
+    };
+    setExpenses([expense, ...expenses]);
+    setNewItem("");
+    setNewAmount("");
+  };
+
+  const removeExpense = (id) => {
+    setExpenses(expenses.filter(e => e.id !== id));
+  };
+
+  const totalSpent = expenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const paidByMe = expenses.filter(e => e.payer === "我").reduce((acc, curr) => acc + curr.amount, 0);
+  const splitAmount = totalSpent / 2;
+  const friendOwesMe = paidByMe - splitAmount;
+
+  return (
+    <div className="px-4 pb-24 space-y-6">
+      <div className="bg-stone-800 text-[#fcfaf5] p-6 rounded-3xl shadow-lg mt-4 border-2 border-stone-700">
+        <div className="text-stone-400 text-sm mb-1">總支出 (日圓)</div>
+        <div className="text-4xl font-bold font-mono">¥{totalSpent.toLocaleString()}</div>
+        <div className="mt-4 pt-4 border-t border-stone-600 flex justify-between items-center">
+          <div className="text-sm">
+            {friendOwesMe > 0 
+              ? `朋友需給我想：¥${Math.abs(friendOwesMe).toLocaleString()}`
+              : friendOwesMe < 0
+                ? `我需給朋友：¥${Math.abs(friendOwesMe).toLocaleString()}`
+                : "目前已結清"}
+          </div>
+          <Wallet size={20} className="text-orange-400"/>
+        </div>
+      </div>
+
+      <Card className="p-5 bg-[#fffbf0]">
+        <h3 className="font-bold text-stone-800 mb-4 flex items-center gap-2">
+          <Plus size={18} className="text-orange-600" /> 新增支出
+        </h3>
+        <div className="space-y-3">
+          <input 
+            type="text" 
+            placeholder="項目 (如: 晚餐)" 
+            className="w-full p-3 bg-white rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-orange-200 placeholder-stone-400"
+            value={newItem}
+            onChange={(e) => setNewItem(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <input 
+              type="number" 
+              placeholder="金額" 
+              className="flex-1 p-3 bg-white rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-orange-200 placeholder-stone-400"
+              value={newAmount}
+              onChange={(e) => setNewAmount(e.target.value)}
+            />
+            <select 
+              className="p-3 bg-white rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-orange-200 text-stone-700"
+              value={payer}
+              onChange={(e) => setPayer(e.target.value)}
+            >
+              {users.map(u => <option key={u} value={u}>{u}</option>)}
+            </select>
+          </div>
+          <button 
+            onClick={addExpense}
+            className="w-full bg-stone-800 text-[#fcfaf5] py-3 rounded-xl font-bold active:scale-95 transition-transform shadow-md"
+          >
+            記一筆
+          </button>
+        </div>
+      </Card>
+
+      <div className="space-y-3">
+        <h3 className="font-bold text-stone-600 ml-1">支出紀錄</h3>
+        {expenses.length === 0 ? (
+          <div className="text-center py-10 text-stone-400">
+            <div className="text-4xl mb-2 opacity-50">📝</div>
+            尚無紀錄
+          </div>
+        ) : (
+          expenses.map(expense => (
+            <div key={expense.id} className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex justify-between items-center animate-fade-in-up">
+              <div>
+                <div className="font-bold text-stone-800">{expense.item}</div>
+                <div className="text-xs text-stone-500">
+                  {expense.date} • <span className="text-orange-600 font-medium">{expense.payer} 付款</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-bold font-mono text-stone-700">¥{expense.amount.toLocaleString()}</span>
+                <button onClick={() => removeExpense(expense.id)} className="text-stone-300 hover:text-red-400 transition-colors">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
+
+const InfoView = () => {
+  return (
+    <div className="px-4 pb-24 space-y-4 pt-4">
+      <h2 className="text-2xl font-black text-stone-800 mb-6">旅遊重要資訊 💡</h2>
+
+      {/* Souvenirs Section (NEW) */}
+      <Card className="p-5 bg-amber-50 border-amber-200">
+        <h3 className="font-bold text-amber-900 flex items-center gap-2 mb-3">
+          <Gift size={18}/> 必買伴手禮推薦
+        </h3>
+        <div className="space-y-4">
+          <div>
+            <h5 className="font-bold text-stone-800 text-sm mb-2 border-b border-amber-200 pb-1">🚉 京都車站限定</h5>
+            <ul className="text-sm text-stone-700 space-y-2">
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>MALEBRANCHE 茶之菓</strong><br/><span className="text-xs text-stone-500">濃郁抹茶餅乾夾白巧克力，京都代表。</span></span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>PRESS BUTTER SAND (宇治抹茶)</strong><br/><span className="text-xs text-stone-500">車站限定口味，口感酥脆。</span></span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>GRAND MARBLE</strong><br/><span className="text-xs text-stone-500">大理石丹麥吐司，包裝精美像愛馬仕。</span></span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h5 className="font-bold text-stone-800 text-sm mb-2 border-b border-amber-200 pb-1">🏙️ 市區/經典必買</h5>
+            <ul className="text-sm text-stone-700 space-y-2">
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>優佳雅 (Yojiya)</strong><br/><span className="text-xs text-stone-500">藝伎吸油面紙，護手霜也很推。</span></span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>SOU・SOU</strong><br/><span className="text-xs text-stone-500">數字圖案的現代和風織物 (足袋、包包)。</span></span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-amber-600">●</span>
+                <span><strong>一保堂茶舖</strong><br/><span className="text-xs text-stone-500">百年老店的抹茶粉與玉露。</span></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+      
+      {/* Emergency Section */}
+      <Card className="p-5 bg-red-50 border-red-200">
+        <h3 className="font-bold text-red-800 flex items-center gap-2 mb-3">
+          <AlertCircle size={18}/> 緊急危難求助 (SOS)
+        </h3>
+        <div className="space-y-3">
+          <div className="bg-white p-3 rounded-lg border border-red-200">
+            <div className="text-xs text-red-500 font-bold mb-1">駐大阪辦事處 (24hr 急難救助)</div>
+            <div className="flex items-center gap-2">
+              <Phone size={16} className="text-red-600"/>
+              <a href="tel:090-8794-4568" className="text-lg font-bold text-stone-800 underline decoration-red-300">090-8794-4568</a>
+            </div>
+            <p className="text-[10px] text-stone-400 mt-1">*僅供車禍、搶劫、生命危險等緊急情況使用</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white p-3 rounded-lg border border-red-200 text-center">
+              <div className="text-xs text-stone-500">叫救護車/火警</div>
+              <div className="text-xl font-black text-red-600">119</div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border border-red-200 text-center">
+              <div className="text-xs text-stone-500">報警</div>
+              <div className="text-xl font-black text-red-600">110</div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Bar Recommendation */}
+      <Card className="p-5 bg-purple-50 border-purple-200">
+        <h3 className="font-bold text-purple-900 flex items-center gap-2 mb-3">
+          <Wine size={18}/> 適合女生的微醺酒吧 (京都站)
+        </h3>
+        <ul className="text-sm text-stone-600 space-y-3">
+          <li className="bg-white p-3 rounded-lg border border-purple-200 shadow-sm">
+            <div className="font-bold text-stone-800">Kyoto Tower Sando (京都塔B1)</div>
+            <p className="text-xs text-stone-500 mt-1">開放式美食街，有精釀啤酒與調酒，氣氛明亮安全，非常適合女生小酌。</p>
+          </li>
+          <li className="bg-white p-3 rounded-lg border border-purple-200 shadow-sm">
+            <div className="font-bold text-stone-800">Man in the Moon (京都站店)</div>
+            <p className="text-xs text-stone-500 mt-1">位於八條口附近的英式酒吧，外國遊客多，氣氛輕鬆熱鬧。</p>
+          </li>
+          <li className="bg-white p-3 rounded-lg border border-purple-200 shadow-sm">
+            <div className="font-bold text-stone-800">Sky Lounge "Southern Court"</div>
+            <p className="text-xs text-stone-500 mt-1">位於 Hotel Granvia 15F，可以看京都夜景的高級酒吧，適合想要安靜聊天的夜晚。</p>
+          </li>
+        </ul>
+      </Card>
+
+      {/* Medical Info */}
+      <Card className="p-5 bg-[#fffbf0]">
+        <h3 className="font-bold text-stone-800 flex items-center gap-2 mb-3">
+          <HeartPulse size={18} className="text-pink-500"/> 外國人就醫指南
+        </h3>
+        <ul className="text-sm text-stone-600 space-y-2 list-disc pl-4">
+          <li><strong>日本觀光廳就醫指南：</strong>搜尋 "Japan Medical Guide" 可找能說中文/英文的醫院。</li>
+          <li><strong>就醫必備：</strong>護照、現金 (很多診所不收卡)、旅遊保險單。</li>
+          <li><strong>流程：</strong>掛號 → 填問診票 → 診察 → 付款 → 領處方箋 → 去藥局買藥。</li>
+        </ul>
+      </Card>
+
+      <Card className="p-5 bg-blue-50 border-blue-200">
+        <h3 className="font-bold text-blue-900 flex items-center gap-2 mb-3">
+          <Thermometer size={18}/> 12月天氣與穿著
+        </h3>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          京都 12 月氣溫約 <strong>3°C - 10°C</strong>。早晚非常冷，但室內/車內暖氣很強。
+          <br/><br/>
+          <strong>建議穿法 (洋蔥式)：</strong>
+          <br/>• 內層：發熱衣
+          <br/>• 中層：薄毛衣或針織衫
+          <br/>• 外層：防風保暖大衣 (好穿脫為主)
+          <br/>• 必備：圍巾、手套 (拍照手會凍)
+        </p>
+      </Card>
+
+      <Card className="p-5 bg-[#fffbf0]">
+        <h3 className="font-bold text-stone-800 flex items-center gap-2 mb-3">
+          <Star size={18} className="text-yellow-600"/> 其他注意
+        </h3>
+        <ul className="text-sm text-stone-600 space-y-2 list-disc pl-4">
+          <li><strong>退稅規定：</strong>滿 5,500 日圓 (含稅) 可退稅。需出示護照 (正本)。消耗品 (藥妝/零食) 會被打包，在日本境內不可拆封。</li>
+          <li><strong>插座電壓：</strong>日本 100V (雙平腳)，台灣電器通常可直接用。</li>
+          <li><strong>垃圾分類：</strong>日本街頭垃圾桶很少，建議隨身攜帶塑膠袋裝垃圾回飯店丟。</li>
+        </ul>
+      </Card>
+    </div>
+  )
+}
+
+// --- Main App ---
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('itinerary');
+
+  return (
+    <div className="max-w-md mx-auto min-h-screen bg-[#fff0f5] text-stone-800 font-sans relative shadow-2xl">
+      {/* Header */}
+      <header className="sticky top-0 bg-[#fff0f5]/90 backdrop-blur-md z-50 px-6 py-4 border-b border-stone-200 flex justify-between items-center shadow-sm">
+        <div>
+          <h1 className="text-xl font-black text-stone-800 tracking-tight">京阪之旅 🇯🇵</h1>
+          <p className="text-xs text-stone-500 font-bold">12/17 - 12/21 • 5 Days</p>
+        </div>
+        <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-xl shadow-inner border border-stone-200 overflow-hidden">
+          {/* Header Image (Kimono Girls) */}
+          <img 
+            src={IMAGE_URLS.kimono_girls_back} 
+            alt="Kimono Girls" 
+            className="w-full h-full object-cover" 
+          />
+        </div>
+      </header>
+
+      {/* Content */}
+      <main>
+        {activeTab === 'itinerary' && <ItineraryView />}
+        {activeTab === 'expenses' && <ExpenseView />}
+        {activeTab === 'info' && <InfoView />}
+      </main>
+
+      {/* Bottom Nav */}
+      <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-800 text-[#fcfaf5] rounded-full px-6 py-3 shadow-2xl flex gap-8 z-50 items-center border border-stone-700">
+        <button 
+          onClick={() => setActiveTab('itinerary')}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'itinerary' ? 'text-orange-400' : 'hover:text-stone-300'}`}
+        >
+          <Calendar size={20} strokeWidth={activeTab === 'itinerary' ? 3 : 2} />
+          <span className="text-[10px] font-bold">行程</span>
+        </button>
+        <div className="w-px h-6 bg-stone-600"></div>
+        <button 
+          onClick={() => setActiveTab('expenses')}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'expenses' ? 'text-orange-400' : 'hover:text-stone-300'}`}
+        >
+          <DollarSign size={20} strokeWidth={activeTab === 'expenses' ? 3 : 2} />
+          <span className="text-[10px] font-bold">公款</span>
+        </button>
+        <div className="w-px h-6 bg-stone-600"></div>
+        <button 
+          onClick={() => setActiveTab('info')}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'info' ? 'text-orange-400' : 'hover:text-stone-300'}`}
+        >
+          <Info size={20} strokeWidth={activeTab === 'info' ? 3 : 2} />
+          <span className="text-[10px] font-bold">資訊</span>
+        </button>
+      </nav>
+    </div>
+  );
+};
+
+export default App;
